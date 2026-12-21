@@ -64,7 +64,6 @@
     .envelope-box {
       background: linear-gradient(145deg, #F5C5CA 0%, #EAA2AC 50%, #D88994 100%);
       box-shadow: 0 35px 80px -15px rgba(120, 50, 65, 0.45), 0 0 0 1px rgba(255, 255, 255, 0.6) inset;
-      transform-style: preserve-3d;
     }
 
     /* Flaps */
@@ -77,13 +76,15 @@
       background: linear-gradient(180deg, #F8CCD1 0%, #E79CA6 100%);
       clip-path: polygon(0% 0%, 100% 0%, 50% 100%);
       transform-origin: top center;
+      transform: perspective(1600px) rotateX(0deg);
       transition: transform 0.85s cubic-bezier(0.4, 0, 0.2, 1), z-index 0.2s ease 0.35s;
       z-index: 25;
       filter: drop-shadow(0 6px 8px rgba(100, 30, 45, 0.18));
       backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
     }
     .flap-top.open {
-      transform: rotateX(180deg);
+      transform: perspective(1600px) rotateX(180deg);
       z-index: 4;
     }
 
@@ -129,6 +130,8 @@
         inset 0 2px 4px rgba(255, 255, 255, 0.9), 
         inset 0 -3px 6px rgba(80, 20, 32, 0.6);
       transition: transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1), opacity 0.4s ease;
+      touch-action: manipulation;
+      -webkit-tap-highlight-color: transparent;
     }
     .wax-seal-btn:hover {
       transform: scale(1.08) rotate(3deg);
@@ -181,7 +184,7 @@
   <audio id="weddingMusic" src="mangalyam.mp3" preload="auto" loop playsinline></audio>
 
   <!-- ELEGANT ENVELOPE OPENING OVERLAY -->
-  <div id="revealOverlay" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-stone-900/70 backdrop-blur-md select-none overflow-hidden cursor-pointer">
+  <div id="revealOverlay" class="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-stone-900/70 backdrop-blur-md select-none overflow-hidden cursor-pointer">
     
     <div class="envelope-perspective relative w-full max-w-[370px] sm:max-w-[430px] flex flex-col items-center">
 
@@ -217,22 +220,727 @@
         </div>
 
         <!-- Monogram Seal Button -->
-        <div id="sealWrapper" class="absolute z-40 top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 flex items-center justify-center pointer-events-auto">
+        <div id="sealWrapper" style="z-index: 50;" class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 flex items-center justify-center pointer-events-auto">
           <div class="absolute w-28 h-28 rounded-full border border-white/40 seal-ring-anim pointer-events-none"></div>
           <div class="absolute w-24 h-24 rounded-full border border-rose-200/50 seal-ring-anim pointer-events-none" style="animation-delay: 0.6s;"></div>
 
           <button 
+            type="button"
             id="waxSealBtn" 
-            onclick="openEnvelopeLetter(event)" 
             aria-label="Open Letter" 
-            class="wax-seal-btn relative w-20 h-20 sm:w-22 sm:h-22 rounded-full flex items-center justify-center text-white cursor-pointer select-none border-2 border-white/90 p-2"
+            class="wax-seal-btn relative z-10 w-20 h-20 sm:w-[88px] sm:h-[88px] rounded-full flex items-center justify-center text-white cursor-pointer select-none border-2 border-white/90 p-2"
           >
             <div class="absolute inset-1.5 rounded-full border border-dashed border-white/60 pointer-events-none"></div>
 
-            <svg class="w-full h-full text-white drop-shadow-[0_1.5px_2px_rgba(70,20,30,0.6)] select-none" viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <svg class="w-full h-full text-white drop-shadow-[0_1.5px_2px_rgba(70,20,30,0.6)] select-none pointer-events-none" viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
               <circle cx="50" cy="50" r="44" stroke="currentColor" stroke-width="1.2" stroke-dasharray="2.5 3" opacity="0.6"/>
               <g font-family="'Cinzel', 'Playfair Display', serif" font-weight="700" font-size="34" fill="currentColor">
                 <text x="21" y="62">H</text>
                 <text x="52" y="62">S</text>
               </g>
-              <path
+              <path d="M 50 20 L 51.5 24 L 55.5 25.5 L 51.5 27 L 50 31 L 48.5 27 L 44.5 25.5 L 48.5 24 Z" fill="currentColor" opacity="0.9"/>
+            </svg>
+          </button>
+        </div>
+
+      </div>
+
+    </div>
+
+  </div>
+
+  <!-- Petals Canvas -->
+  <canvas id="petalsCanvas" class="fixed inset-0 pointer-events-none z-10 w-full h-full"></canvas>
+
+  <!-- Sticky Top Navigation -->
+  <header class="sticky top-0 z-30 bg-[#FAF6F3]/90 backdrop-blur-md border-b border-rose-100/70 px-4 py-3">
+    <div class="max-w-4xl mx-auto flex items-center justify-between">
+      
+      <a href="#" class="flex items-center gap-2">
+        <span class="font-script text-2xl sm:text-3xl text-softmauve">
+          H & S
+        </span>
+      </a>
+      
+      <div class="flex items-center gap-2 sm:gap-3">
+        <button 
+          type="button"
+          onclick="replayEnvelope()" 
+          class="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-serif italic text-softmauve bg-white/90 border border-rosegold/30 hover:bg-pastelblush transition shadow-sm cursor-pointer"
+          title="View Envelope"
+        >
+          <span>✉️</span>
+          <span class="hidden sm:inline">Envelope</span>
+        </button>
+
+        <a 
+          href="#rsvpSection" 
+          class="px-4 py-1.5 rounded-full text-xs font-sans font-semibold tracking-wide uppercase bg-gradient-to-r from-dustyrose to-softmauve text-white shadow-sm hover:shadow-md transition-all"
+        >
+          RSVP
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <!-- MAIN INVITATION DETAILS -->
+  <main class="relative z-20 max-w-4xl mx-auto px-4 sm:px-6 pt-8 pb-20 space-y-16 sm:space-y-20">
+
+    <!-- HERO SECTION WITH DYNAMIC SLIDE REVEAL -->
+    <section class="text-center pt-4 sm:pt-6 space-y-6">
+      
+      <!-- Romantic Quote -->
+      <div id="slideQuote" class="slide-item max-w-xl mx-auto px-4 space-y-2">
+        <p class="font-serif italic text-xl sm:text-2xl text-dustyrose font-normal">
+          We waited for the right moment... and then it happened.
+        </p>
+      </div>
+
+      <!-- Main Headline -->
+      <div class="space-y-3">
+        <h2 id="slideSub" class="slide-item font-cinzel text-xs sm:text-sm tracking-[0.3em] uppercase text-softgold font-semibold">
+          We Are Getting Married! 🥂💍
+        </h2>
+      </div>
+
+      <!-- ATTACHED COUPLE PHOTO FRAME -->
+      <div id="slidePhoto" class="slide-item relative max-w-[320px] sm:max-w-[360px] mx-auto my-6">
+        <div class="absolute -inset-2.5 rounded-3xl bg-gradient-to-tr from-pastelpeach/50 via-pastelrose/30 to-softgold/20 blur-md pointer-events-none"></div>
+
+        <div class="relative bg-white p-3 rounded-3xl border border-rosegold/40 card-elevated">
+          <div class="w-full aspect-[4/4.5] rounded-2xl overflow-hidden bg-pastelblush shadow-inner flex items-center justify-center relative">
+            <img 
+              src="download.jpg" 
+              alt="Harpreet & Saumya - Better Together" 
+              class="w-full h-full object-cover object-center hover:scale-[1.03] transition-transform duration-500 select-none"
+              onerror="this.onerror=null; this.src='couple.png';"
+            />
+          </div>
+        </div>
+
+        <div class="absolute -bottom-3.5 left-1/2 -translate-x-1/2 bg-white px-5 py-1 rounded-full border border-rosegold/35 shadow-sm whitespace-nowrap z-10">
+          <span class="font-script text-2xl text-softmauve">Better Together ✨</span>
+        </div>
+      </div>
+
+      <!-- Heartfelt Request Blessing Text -->
+      <div class="max-w-xl mx-auto px-4 pt-3">
+        <p class="font-serif italic text-base sm:text-lg text-deepslate/85 leading-relaxed">
+          We request the honor of your heartfelt blessings as we embark on this beautiful journey of love and commitment.
+        </p>
+      </div>
+
+    </section>
+
+    <!-- CALENDAR & TIMELINE -->
+    <section class="bg-white/95 rounded-3xl p-6 sm:p-8 border border-rose-100/80 card-elevated max-w-2xl mx-auto text-center space-y-6">
+      
+      <div class="space-y-1">
+        <span class="font-cinzel text-xs tracking-[0.25em] uppercase text-softgold font-bold">Save The Date</span>
+        <h2 class="font-serif text-3xl sm:text-4xl text-softmauve">January 2027</h2>
+      </div>
+
+      <div class="max-w-xs mx-auto bg-pastelblush/60 rounded-2xl p-4 border border-rosegold/20">
+        <div class="grid grid-cols-7 gap-1 text-[11px] font-sans font-semibold text-softmauve/70 mb-2">
+          <span>S</span><span>M</span><span>T</span><span>W</span><span>T</span><span>F</span><span>S</span>
+        </div>
+        <div class="grid grid-cols-7 gap-1 text-xs font-sans text-deepslate/80">
+          <span class="p-1 opacity-25">27</span>
+          <span class="p-1 opacity-25">28</span>
+          <span class="p-1 opacity-25">29</span>
+          <span class="p-1 opacity-25">30</span>
+          <span class="p-1 opacity-25">31</span>
+          <span class="p-1">1</span>
+          <span class="p-1">2</span>
+          
+          <span class="p-1">3</span>
+          <span class="p-1">4</span>
+          <span class="p-1">5</span>
+          <span class="p-1">6</span>
+          <span class="p-1">7</span>
+          <span class="p-1">8</span>
+          <span class="p-1">9</span>
+          
+          <span class="p-1">10</span>
+          <span class="p-1">11</span>
+          <span class="p-1">12</span>
+          <span class="p-1">13</span>
+          <span class="p-1">14</span>
+          <span class="p-1">15</span>
+          <span class="p-1">16</span>
+          
+          <span class="p-1">17</span>
+          <span class="p-1">18</span>
+          
+          <!-- Highlighted Wedding Day -->
+          <span class="p-1 font-bold rounded-lg bg-dustyrose text-white border border-rose-300 shadow-sm" title="Jan 19: The Wedding">
+            19
+            <span class="block text-[8px] leading-none">💖</span>
+          </span>
+          
+          <span class="p-1">20</span>
+          <span class="p-1">21</span>
+          <span class="p-1">22</span>
+          <span class="p-1">23</span>
+          
+          <span class="p-1">24</span>
+          <span class="p-1">25</span>
+          <span class="p-1">26</span>
+          <span class="p-1">27</span>
+          <span class="p-1">28</span>
+          <span class="p-1">29</span>
+          <span class="p-1">30</span>
+
+          <span class="p-1">31</span>
+          <span class="p-1 opacity-25">1</span>
+          <span class="p-1 opacity-25">2</span>
+          <span class="p-1 opacity-25">3</span>
+          <span class="p-1 opacity-25">4</span>
+          <span class="p-1 opacity-25">5</span>
+          <span class="p-1 opacity-25">6</span>
+        </div>
+      </div>
+
+      <div class="flex items-center justify-center text-xs font-serif text-deepslate/80">
+        <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-dustyrose"></span> 19th • The Wedding</span>
+      </div>
+    </section>
+
+    <!-- WEDDING DATE & VENUE DETAILS -->
+    <section class="space-y-8">
+      
+      <div class="text-center space-y-1">
+        <p class="font-cinzel text-xs tracking-[0.25em] uppercase text-softgold font-bold">Join us as we celebrate our special day</p>
+      </div>
+
+      <div class="max-w-lg mx-auto">
+        
+        <!-- THE WEDDING -->
+        <div class="bg-gradient-to-br from-white via-white to-[#FAF0ED] rounded-2xl p-6 border border-rosegold/50 card-elevated flex flex-col justify-between space-y-4 hover:-translate-y-1 transition duration-300 relative overflow-hidden">
+          <div class="space-y-2">
+            <div class="flex items-center justify-between">
+              <span class="font-cinzel text-xs uppercase tracking-widest text-softmauve font-bold bg-[#F8E7E3] px-3 py-1 rounded-full border border-rosegold/30">
+                💖 The Big Day
+              </span>
+              <span class="text-xs font-sans font-medium text-deepslate/60">Tuesday, Jan 19, 2027</span>
+            </div>
+            <h3 class="font-serif text-2xl text-softmauve">The Wedding Ceremony</h3>
+            <p class="font-sans text-sm text-deepslate/80 leading-relaxed">
+              Sacred vows, pheres around the holy fire, and the celebration of our lifelong union.
+            </p>
+            <div class="p-3 bg-white/80 rounded-xl border border-rose-200/50 mt-2 space-y-1 text-xs">
+              <p class="font-semibold text-softmauve">📍 Venue:</p>
+              <p class="text-deepslate/85 font-medium">The Venue by SK</p>
+              <p class="text-deepslate/65">7th Ave, Gaur City 1, Sector 4, Greater Noida, Uttar Pradesh 201318</p>
+              <a 
+                href="https://www.google.com/maps/search/?api=1&query=The+Venue+by+SK+7th+Ave+Gaur+City+1+Sector+4+Greater+Noida+201318" 
+                target="_blank" 
+                rel="noopener noreferrer"
+                class="inline-flex items-center gap-1 text-[11px] font-sans text-dustyrose font-semibold hover:underline pt-1"
+              >
+                <span>🗺️ Open in Google Maps</span>
+              </a>
+            </div>
+          </div>
+          <div class="pt-3 border-t border-[#F8E7E3] flex items-center justify-between text-xs text-deepslate/70 font-sans">
+            <span class="font-medium">🥂 Evening: 6 PM Onwards</span>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- RSVP SECTION WITH ATTENDING / CAN'T MAKE IT -->
+    <section id="rsvpSection" class="bg-white/95 rounded-3xl p-6 sm:p-10 border border-rosegold/30 card-elevated max-w-xl mx-auto space-y-6">
+      
+      <div class="text-center space-y-2">
+        <span class="font-cinzel text-xs tracking-[0.25em] uppercase text-softgold font-bold">Kindly Respond</span>
+        <h2 class="font-serif text-3xl text-softmauve">Will You Join Us?</h2>
+        <p class="font-serif italic text-sm text-deepslate/75">
+          Please let us know so we can plan our celebration with you!
+        </p>
+      </div>
+
+      <form id="rsvpForm" onsubmit="handleRsvpSubmit(event)" class="space-y-5">
+        
+        <!-- ATTENDANCE CHOICE (Will Attend / Can't Make It) -->
+        <div>
+          <label class="block font-sans text-xs font-semibold text-softmauve uppercase tracking-wider mb-2">
+            Will you be attending? <span class="text-dustyrose">*</span>
+          </label>
+          <div class="grid grid-cols-2 gap-3">
+            <label class="cursor-pointer">
+              <input 
+                type="radio" 
+                name="attendance" 
+                value="attending" 
+                checked 
+                onchange="handleAttendanceChange(this.value)"
+                class="peer sr-only"
+              />
+              <div class="p-3 rounded-xl border border-rosegold/40 bg-pastelblush/40 text-center peer-checked:bg-gradient-to-r peer-checked:from-dustyrose peer-checked:to-softmauve peer-checked:text-white peer-checked:border-transparent transition-all shadow-sm">
+                <span class="block text-base mb-0.5">🥂</span>
+                <span class="font-sans text-xs font-semibold">I'll Be There!</span>
+              </div>
+            </label>
+
+            <label class="cursor-pointer">
+              <input 
+                type="radio" 
+                name="attendance" 
+                value="not_attending" 
+                onchange="handleAttendanceChange(this.value)"
+                class="peer sr-only"
+              />
+              <div class="p-3 rounded-xl border border-rosegold/40 bg-pastelblush/40 text-center peer-checked:bg-stone-700 peer-checked:text-white peer-checked:border-transparent transition-all shadow-sm">
+                <span class="block text-base mb-0.5">🤍</span>
+                <span class="font-sans text-xs font-semibold">Can't Make It</span>
+              </div>
+            </label>
+          </div>
+        </div>
+
+        <div>
+          <label for="guestName" class="block font-sans text-xs font-semibold text-softmauve uppercase tracking-wider mb-1.5">
+            Your Full Name <span class="text-dustyrose">*</span>
+          </label>
+          <input 
+            type="text" 
+            id="guestName" 
+            required 
+            placeholder="e.g., Ananya Sharma" 
+            class="w-full px-4 py-3 rounded-xl border border-rosegold/30 text-sm font-sans focus:outline-none focus:ring-2 focus:ring-dustyrose/30 focus:border-dustyrose transition bg-pastelblush/40"
+          />
+        </div>
+
+        <div>
+          <label for="guestPhone" class="block font-sans text-xs font-semibold text-softmauve uppercase tracking-wider mb-1.5">
+            Phone / WhatsApp Number <span class="text-dustyrose">*</span>
+          </label>
+          <input 
+            type="tel" 
+            id="guestPhone" 
+            required 
+            placeholder="e.g., +91 98765 43210" 
+            class="w-full px-4 py-3 rounded-xl border border-rosegold/30 text-sm font-sans focus:outline-none focus:ring-2 focus:ring-dustyrose/30 focus:border-dustyrose transition bg-pastelblush/40"
+          />
+        </div>
+
+        <div>
+          <label for="guestWish" class="block font-sans text-xs font-semibold text-softmauve uppercase tracking-wider mb-1.5">
+            Wish or Blessing for Harpreet & Saumya <span class="text-gray-400 font-normal lowercase">(optional)</span>
+          </label>
+          <textarea 
+            id="guestWish" 
+            rows="3" 
+            placeholder="Write a sweet note or blessing for the couple..." 
+            class="w-full px-4 py-2.5 rounded-xl border border-rosegold/30 text-sm font-sans focus:outline-none focus:ring-2 focus:ring-dustyrose/30 focus:border-dustyrose transition bg-pastelblush/40 resize-none"
+          ></textarea>
+        </div>
+
+        <button 
+          type="submit" 
+          id="rsvpSubmitBtn" 
+          class="w-full py-3.5 rounded-xl text-sm font-sans font-semibold tracking-wider uppercase text-white bg-gradient-to-r from-dustyrose via-softmauve to-dustyrose hover:opacity-95 transition-all shadow-sm hover:shadow-md active:scale-[0.99] flex items-center justify-center gap-2 cursor-pointer"
+        >
+          <span id="rsvpBtnText">Send RSVP 💌</span>
+          <span id="rsvpSpinner" class="hidden animate-spin">⏳</span>
+        </button>
+
+      </form>
+
+      <div id="rsvpSuccessCard" class="hidden text-center py-6 space-y-4">
+        <div id="successIcon" class="w-16 h-16 rounded-full bg-pastelblush border border-rosegold/40 text-softmauve text-2xl flex items-center justify-center mx-auto">
+          🥂
+        </div>
+        <div class="space-y-1">
+          <h3 class="font-serif text-2xl text-softmauve">Thank You, <span id="confirmedGuestName">Friend</span>!</h3>
+          <p id="confirmedStatusMsg" class="font-serif italic text-sm text-deepslate/80">
+            We can't wait to celebrate with you!
+          </p>
+        </div>
+
+        <div id="confirmedWishBox" class="hidden p-3 bg-pastelblush rounded-xl border border-rosegold/30 text-xs italic text-deepslate/85 max-w-sm mx-auto">
+          "<span id="confirmedWishText"></span>"
+        </div>
+
+        <button 
+          type="button" 
+          onclick="resetRsvpView()" 
+          class="text-xs font-sans text-softmauve/70 underline hover:text-softmauve pt-2 block mx-auto cursor-pointer"
+        >
+          Submit another response
+        </button>
+      </div>
+
+    </section>
+
+  </main>
+
+  <footer class="text-center py-10 border-t border-rose-100/80 bg-white/80 space-y-3">
+    <p class="font-script text-3xl sm:text-4xl text-softmauve">Harpreet & Saumya</p>
+    <p class="font-cinzel text-[10px] uppercase tracking-[0.25em] text-rosegold font-bold">
+      January 19, 2027 • Greater Noida
+    </p>
+  </footer>
+
+  <script>
+    /* Google Sheets Webhook URL */
+    const GOOGLE_SHEET_WEBAPP_URL = 'https://script.google.com/macros/s/AKfycbyLC2KLfMnCJDXvD1VZ3mc-oNSHujeSx6ETd6DI-tAavZi4AV_7EiakJpJPS_wu-8cx/exec';
+
+    let envelopeOpening = false;
+    let musicStarted = false;
+    let envelopeTimers = [];
+
+    function clearEnvelopeTimers() {
+      envelopeTimers.forEach(id => clearTimeout(id));
+      envelopeTimers = [];
+    }
+
+    function startWeddingMusic() {
+      try {
+        const music = document.getElementById('weddingMusic');
+        if (!music) return;
+        music.volume = 0.65;
+        
+        const playPromise = music.play();
+        if (playPromise !== undefined) {
+          playPromise.then(() => {
+            musicStarted = true;
+            ['pointerdown', 'touchstart', 'mousedown', 'keydown', 'scroll'].forEach(evt => {
+              window.removeEventListener(evt, handleFirstInteraction);
+            });
+          }).catch(() => {
+            // Browser prevented autoplay prior to interaction or audio file missing
+          });
+        }
+      } catch (err) {
+        console.warn("Audio start note:", err);
+      }
+    }
+
+    function handleFirstInteraction() {
+      if (!musicStarted) {
+        startWeddingMusic();
+      }
+    }
+
+    function triggerConfetti(options) {
+      try {
+        if (typeof confetti === 'function') {
+          confetti(options);
+        }
+      } catch (err) {
+        console.warn("Confetti note:", err);
+      }
+    }
+
+    /* Staggered slide reveal for hero content */
+    function triggerSlideReveal() {
+      document.body.classList.add('invitation-revealed');
+
+      const items = [
+        { id: 'slideQuote', delay: 100 },
+        { id: 'slideSub', delay: 350 },
+        { id: 'slideNames', delay: 600 },
+        { id: 'slideMarried', delay: 850 },
+        { id: 'slidePhoto', delay: 1100 }
+      ];
+
+      items.forEach(item => {
+        setTimeout(() => {
+          const el = document.getElementById(item.id);
+          if (el) el.classList.add('revealed');
+        }, item.delay);
+      });
+    }
+
+    function openEnvelopeLetter(e) {
+      if (e) e.stopPropagation();
+      startWeddingMusic();
+
+      if (envelopeOpening) return;
+      envelopeOpening = true;
+      clearEnvelopeTimers();
+
+      const sealWrapper = document.getElementById('sealWrapper');
+      const flapTop = document.getElementById('flapTop');
+      const letter = document.getElementById('innerLetter');
+      const overlay = document.getElementById('revealOverlay');
+      const secretText = document.getElementById('envelopeSecretText');
+
+      if (secretText) {
+        secretText.style.transition = 'opacity 0.3s ease, transform 0.3s ease';
+        secretText.style.opacity = '0';
+        secretText.style.transform = 'translateY(-8px)';
+      }
+      if (sealWrapper) {
+        sealWrapper.style.transition = 'opacity 0.35s ease, transform 0.35s ease';
+        sealWrapper.style.transform = 'translate(-50%, -50%) scale(0.5)';
+        sealWrapper.style.opacity = '0';
+        sealWrapper.style.pointerEvents = 'none';
+      }
+
+      // Step 2: Open top triangular flap
+      envelopeTimers.push(setTimeout(() => {
+        if (flapTop) flapTop.classList.add('open');
+      }, 150));
+
+      // Step 3: Slide out letter card
+      envelopeTimers.push(setTimeout(() => {
+        if (letter) letter.classList.add('sliding-out');
+        triggerConfetti({
+          particleCount: 50,
+          spread: 75,
+          origin: { y: 0.55 },
+          colors: ['#F5B6B0', '#DCE8DE', '#FBF2D5', '#EAA2AC', '#FFFFFF']
+        });
+      }, 500));
+
+      // Step 4: Fade overlay and start headline reveal
+      envelopeTimers.push(setTimeout(() => {
+        if (overlay) {
+          overlay.classList.add('unveiled');
+          envelopeTimers.push(setTimeout(() => {
+            overlay.style.display = 'none';
+            envelopeOpening = false;
+            
+            triggerSlideReveal();
+
+            triggerConfetti({
+              particleCount: 80,
+              spread: 90,
+              origin: { y: 0.3 },
+              colors: ['#F5B6B0', '#D8878F', '#DCE8DE', '#FBF2D5', '#C5A059']
+            });
+          }, 650));
+        }
+      }, 1600));
+    }
+
+    function replayEnvelope() {
+      clearEnvelopeTimers();
+
+      const overlay = document.getElementById('revealOverlay');
+      const sealWrapper = document.getElementById('sealWrapper');
+      const flapTop = document.getElementById('flapTop');
+      const letter = document.getElementById('innerLetter');
+      const secretText = document.getElementById('envelopeSecretText');
+
+      document.querySelectorAll('.slide-item').forEach(el => el.classList.remove('revealed'));
+      document.body.classList.remove('invitation-revealed');
+
+      envelopeOpening = false;
+
+      if (overlay) {
+        overlay.style.display = 'flex';
+        requestAnimationFrame(() => {
+          overlay.classList.remove('unveiled');
+          if (letter) letter.classList.remove('sliding-out');
+          if (flapTop) flapTop.classList.remove('open');
+          if (secretText) {
+            secretText.style.opacity = '1';
+            secretText.style.transform = 'translateY(0)';
+          }
+          if (sealWrapper) {
+            sealWrapper.style.transform = 'translate(-50%, -50%) scale(1)';
+            sealWrapper.style.opacity = '1';
+            sealWrapper.style.pointerEvents = 'auto';
+          }
+        });
+      }
+    }
+
+    let selectedAttendance = 'attending';
+    function handleAttendanceChange(val) {
+      selectedAttendance = val;
+      const btnText = document.getElementById('rsvpBtnText');
+      if (val === 'not_attending') {
+        if (btnText) btnText.innerText = "Send Warm Wishes 🤍";
+      } else {
+        if (btnText) btnText.innerText = "Send RSVP 💌";
+      }
+    }
+
+    function handleRsvpSubmit(e) {
+      e.preventDefault();
+
+      const nameInput = document.getElementById('guestName');
+      const phoneInput = document.getElementById('guestPhone');
+      const wishInput = document.getElementById('guestWish');
+      const submitBtn = document.getElementById('rsvpSubmitBtn');
+      const spinner = document.getElementById('rsvpSpinner');
+      const btnText = document.getElementById('rsvpBtnText');
+
+      const name = nameInput.value.trim();
+      const phone = phoneInput.value.trim();
+      const wish = wishInput ? wishInput.value.trim() : '';
+
+      if (!name || !phone) return;
+
+      submitBtn.disabled = true;
+      if (spinner) spinner.classList.remove('hidden');
+      if (btnText) btnText.innerText = 'Recording...';
+
+      const isAttending = selectedAttendance === 'attending';
+
+      const rsvpData = {
+        timestamp: new Date().toISOString(),
+        name: name,
+        phone: phone,
+        attendance: isAttending ? "Attending" : "Can't make it",
+        wish: wish,
+        date: "January 19, 2027"
+      };
+
+      try {
+        const saved = JSON.parse(localStorage.getItem('wedding_rsvps_backup') || '[]');
+        saved.push(rsvpData);
+        localStorage.setItem('wedding_rsvps_backup', JSON.stringify(saved));
+      } catch (err) {
+        console.warn("Storage note", err);
+      }
+
+      if (GOOGLE_SHEET_WEBAPP_URL) {
+        fetch(GOOGLE_SHEET_WEBAPP_URL, {
+          method: 'POST',
+          mode: 'no-cors',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(rsvpData)
+        }).catch(err => console.log("Google Sheets sync note:", err));
+      }
+
+      setTimeout(() => {
+        if (isAttending) {
+          triggerConfetti({
+            particleCount: 90,
+            spread: 90,
+            origin: { y: 0.65 },
+            colors: ['#F5B6B0', '#DCE8DE', '#FBF2D5', '#D8878F', '#FFFFFF']
+          });
+        }
+
+        document.getElementById('rsvpForm').classList.add('hidden');
+        const successCard = document.getElementById('rsvpSuccessCard');
+        successCard.classList.remove('hidden');
+        document.getElementById('confirmedGuestName').innerText = name;
+
+        const successIcon = document.getElementById('successIcon');
+        const statusMsg = document.getElementById('confirmedStatusMsg');
+
+        if (isAttending) {
+          if (successIcon) successIcon.innerText = "🥂";
+          if (statusMsg) statusMsg.innerText = "We can't wait to celebrate with you!";
+        } else {
+          if (successIcon) successIcon.innerText = "🤍";
+          if (statusMsg) statusMsg.innerText = "You will be dearly missed, but we are grateful for your heartfelt blessings!";
+        }
+
+        const wishBox = document.getElementById('confirmedWishBox');
+        const wishText = document.getElementById('confirmedWishText');
+        if (wish && wishBox && wishText) {
+          wishText.innerText = wish;
+          wishBox.classList.remove('hidden');
+        } else if (wishBox) {
+          wishBox.classList.add('hidden');
+        }
+
+        nameInput.value = '';
+        phoneInput.value = '';
+        if (wishInput) wishInput.value = '';
+        submitBtn.disabled = false;
+        if (spinner) spinner.classList.add('hidden');
+        if (btnText) btnText.innerText = isAttending ? "Send RSVP 💌" : "Send Warm Wishes 🤍";
+      }, 500);
+    }
+
+    function resetRsvpView() {
+      document.getElementById('rsvpSuccessCard').classList.add('hidden');
+      document.getElementById('rsvpForm').classList.remove('hidden');
+    }
+
+    /* Falling Petals Particle Physics */
+    function initPetals() {
+      const canvas = document.getElementById('petalsCanvas');
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d');
+
+      function resize() {
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+      }
+      resize();
+      window.addEventListener('resize', resize);
+
+      const petalColors = ['#FADCD6', '#F5C7C0', '#F7E7E2', '#E2EEE5', '#FDF5DF'];
+      const petals = [];
+      const petalCount = window.innerWidth < 640 ? 14 : 25;
+
+      for (let i = 0; i < petalCount; i++) {
+        petals.push({
+          x: Math.random() * canvas.width,
+          y: Math.random() * canvas.height - canvas.height,
+          radiusX: 6 + Math.random() * 5,
+          radiusY: 4 + Math.random() * 4,
+          speedY: 0.7 + Math.random() * 1.1,
+          speedX: Math.sin(Math.random() * 2) * 0.7,
+          rotation: Math.random() * Math.PI * 2,
+          rotationSpeed: (Math.random() - 0.5) * 0.02,
+          color: petalColors[Math.floor(Math.random() * petalColors.length)],
+          opacity: 0.35 + Math.random() * 0.4
+        });
+      }
+
+      function draw() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+        petals.forEach(p => {
+          ctx.save();
+          ctx.translate(p.x, p.y);
+          ctx.rotate(p.rotation);
+          ctx.beginPath();
+          ctx.ellipse(0, 0, p.radiusX, p.radiusY, 0, 0, Math.PI * 2);
+          ctx.fillStyle = p.color;
+          ctx.globalAlpha = p.opacity;
+          ctx.fill();
+          ctx.restore();
+
+          p.y += p.speedY;
+          p.x += Math.sin(p.y * 0.01) * 0.8;
+          p.rotation += p.rotationSpeed;
+
+          if (p.y > canvas.height + 20) {
+            p.y = -20;
+            p.x = Math.random() * canvas.width;
+          }
+        });
+
+        requestAnimationFrame(draw);
+      }
+
+      draw();
+    }
+
+    startWeddingMusic();
+
+    window.addEventListener('DOMContentLoaded', () => {
+      initPetals();
+      startWeddingMusic();
+
+      ['pointerdown', 'touchstart', 'mousedown', 'keydown', 'scroll'].forEach(evt => {
+        window.addEventListener(evt, handleFirstInteraction, { passive: true });
+      });
+
+      const waxSealBtn = document.getElementById('waxSealBtn');
+      const overlay = document.getElementById('revealOverlay');
+
+      if (waxSealBtn) {
+        waxSealBtn.addEventListener('click', openEnvelopeLetter);
+      }
+      if (overlay) {
+        overlay.addEventListener('click', openEnvelopeLetter);
+      }
+    });
+  </script>
+</body>
+</html>
