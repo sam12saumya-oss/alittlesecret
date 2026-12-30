@@ -551,18 +551,6 @@
         </div>
 
         <div>
-          <label for="guestPhone" class="block font-sans text-xs font-semibold text-softmauve uppercase tracking-wider mb-1.5">
-            Phone / WhatsApp Number <span class="text-dustyrose">*</span>
-          </label>
-          <input 
-            type="tel" 
-            id="guestPhone" 
-            required 
-            class="w-full px-4 py-3 rounded-xl border border-rosegold/30 text-sm font-sans focus:outline-none focus:ring-2 focus:ring-dustyrose/30 focus:border-dustyrose transition bg-pastelblush/40"
-          />
-        </div>
-
-        <div>
           <label for="guestWish" class="block font-sans text-xs font-semibold text-softmauve uppercase tracking-wider mb-1.5">
             Wish or Blessing for Harpreet & Saumya <span class="text-gray-400 font-normal lowercase">(optional)</span>
           </label>
@@ -801,17 +789,15 @@
       e.preventDefault();
 
       const nameInput = document.getElementById('guestName');
-      const phoneInput = document.getElementById('guestPhone');
       const wishInput = document.getElementById('guestWish');
       const submitBtn = document.getElementById('rsvpSubmitBtn');
       const spinner = document.getElementById('rsvpSpinner');
       const btnText = document.getElementById('rsvpBtnText');
 
       const name = nameInput.value.trim();
-      const phone = phoneInput.value.trim();
       const wish = wishInput ? wishInput.value.trim() : '';
 
-      if (!name || !phone) return;
+      if (!name) return;
 
       submitBtn.disabled = true;
       if (spinner) spinner.classList.remove('hidden');
@@ -822,7 +808,6 @@
       const rsvpData = {
         timestamp: new Date().toISOString(),
         name: name,
-        phone: phone,
         attendance: isAttending ? "Attending" : "Can't make it",
         wish: wish,
         date: "January 18–19, 2027"
@@ -881,7 +866,6 @@
         }
 
         nameInput.value = '';
-        phoneInput.value = '';
         if (wishInput) wishInput.value = '';
         submitBtn.disabled = false;
         if (spinner) spinner.classList.add('hidden');
